@@ -1,0 +1,39 @@
+// TimeTree 風アプリのローカルデータ。
+// 予定本体は Google Calendar 側に保存し、
+// Google が持たない「予定へのコメント / リアクション」をここに保存する。
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Comment {
+  id          String   @id @default(cuid())
+  // Google Calendar のカレンダー ID とイベント ID で予定を一意に特定
+  calendarId  String
+  eventId     String
+  authorEmail String
+  authorName  String
+  authorImage String?
+  body        String
+  createdAt   DateTime @default(now())
+
+  @@index([calendarId, eventId])
+}
+
+model Reaction {
+  id          String   @id @default(cuid())
+  calendarId  String
+  eventId     String
+  authorEmail String
+  emoji       String
+  createdAt   DateTime @default(now())
+
+  // 同じ人が同じ絵文字を二重に付けられないように
+  @@unique([calendarId, eventId, authorEmail, emoji])
+  @@index([calendarId, eventId])
+}
