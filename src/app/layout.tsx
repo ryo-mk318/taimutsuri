@@ -3,9 +3,9 @@ import "./globals.css";
 import Providers from "@/components/Providers";
 
 export const metadata: Metadata = {
-  title: "よせカレ — 共有カレンダー",
+  title: "タイムツリ — 共有カレンダー",
   description:
-    "Google カレンダーと連携できる TimeTree 風の共有カレンダーアプリ",
+    "Google カレンダーと連携できる共有カレンダーアプリ",
 };
 
 export const viewport: Viewport = {

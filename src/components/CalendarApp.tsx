@@ -12,15 +12,28 @@ import CalendarSidebar from "./CalendarSidebar";
 import MonthView from "./MonthView";
 import WeekView from "./WeekView";
 import EventModal from "./EventModal";
+import { DEMO_CALENDARS, makeDemoEvents } from "@/lib/demo-data";
 
 type ViewMode = "month" | "week";
 
 type User = { name: string; email: string; image: string | null };
 
-export default function CalendarApp({ user }: { user: User }) {
-  const [calendars, setCalendars] = useState<AppCalendar[]>([]);
-  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
-  const [events, setEvents] = useState<AppEvent[]>([]);
+export default function CalendarApp({
+  user,
+  demo = false,
+}: {
+  user: User;
+  demo?: boolean;
+}) {
+  const [calendars, setCalendars] = useState<AppCalendar[]>(
+    demo ? DEMO_CALENDARS : []
+  );
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(
+    demo ? new Set(DEMO_CALENDARS.map((c) => c.id)) : new Set()
+  );
+  const [events, setEvents] = useState<AppEvent[]>(
+    demo ? makeDemoEvents() : []
+  );
   const [anchor, setAnchor] = useState<Date>(new Date());
   const [view, setView] = useState<ViewMode>("month");
   const [loading, setLoading] = useState(false);
@@ -38,8 +51,11 @@ export default function CalendarApp({ user }: { user: User }) {
     return m;
   }, [calendars]);
 
-  // カレンダー一覧を取得
+  const STORAGE_KEY = `taimutsuri:selected:${user.email}`;
+
+  // カレンダー一覧を取得（デモ時はスキップ）
   useEffect(() => {
+    if (demo) return;
     (async () => {
       try {
         const res = await fetch("/api/calendars");
@@ -47,16 +63,28 @@ export default function CalendarApp({ user }: { user: User }) {
         const data = await res.json();
         const cals: AppCalendar[] = data.calendars ?? [];
         setCalendars(cals);
-        // 初期は全カレンダー選択
-        setSelectedIds(new Set(cals.map((c) => c.id)));
+
+        // localStorage に保存済みの選択状態を復元。
+        // 初回（保存なし）は全カレンダーを選択する。
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed: string[] = JSON.parse(saved);
+          // 取得したカレンダーのIDのうち保存済みのものだけを選択
+          const valid = parsed.filter((id) => cals.some((c) => c.id === id));
+          setSelectedIds(new Set(valid.length > 0 ? valid : cals.map((c) => c.id)));
+        } else {
+          setSelectedIds(new Set(cals.map((c) => c.id)));
+        }
       } catch (e) {
         console.error(e);
       }
     })();
-  }, []);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [demo]);
 
-  // 予定を取得
+  // 予定を取得（デモ時はスキップ）
   const fetchEvents = useCallback(async () => {
+    if (demo) return;
     if (selectedIds.size === 0) {
       setEvents([]);
       return;
@@ -82,7 +110,7 @@ export default function CalendarApp({ user }: { user: User }) {
     } finally {
       setLoading(false);
     }
-  }, [anchor, view, selectedIds]);
+  }, [anchor, view, selectedIds, demo]);
 
   useEffect(() => {
     fetchEvents();
@@ -100,6 +128,9 @@ export default function CalendarApp({ user }: { user: User }) {
       const next = new Set(prev);
       if (next.has(id)) next.delete(id);
       else next.add(id);
+      if (!demo) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(Array.from(next)));
+      }
       return next;
     });
   };
@@ -130,7 +161,7 @@ export default function CalendarApp({ user }: { user: User }) {
     setModalDate(null);
   };
 
-  const writableCalendars = calendars.filter((c) => c.writable);
+  const writableCalendars = demo ? DEMO_CALENDARS : calendars.filter((c) => c.writable);
 
   const title = format(anchor, "yyyy年 M月");
 

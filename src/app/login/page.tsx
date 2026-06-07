@@ -19,7 +19,7 @@ export default function LoginPage() {
           <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-brand text-3xl">
             📅
           </div>
-          <h1 className="text-2xl font-bold text-gray-800">よせカレ</h1>
+          <h1 className="text-2xl font-bold text-gray-800">タイムツリ</h1>
           <p className="mt-2 text-sm text-gray-500">
             Google カレンダーと連携する
             <br />

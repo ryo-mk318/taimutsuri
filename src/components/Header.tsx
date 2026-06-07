@@ -46,7 +46,7 @@ export default function Header({
       <div className="flex items-center gap-1.5">
         <span className="text-xl">📅</span>
         <span className="hidden text-lg font-bold text-brand sm:inline">
-          よせカレ
+          タイムツリ
         </span>
       </div>
 
